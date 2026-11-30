@@ -6,7 +6,7 @@ toolchain go1.27.4
 
 require (
 	github.com/wailsapp/wails/v3 v3.1.0
-	modernc.org/sqlite v1.62.0
+	modernc.org/sqlite v1.63.0
 )
 
 require (
