@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/Prime-Cave/anti-freeze/internal/analyzer"
@@ -28,7 +29,9 @@ func OpenReadOnly(path string) (*Store, error) {
 		}
 		return nil, err
 	}
-	dsn := "file:" + path + "?mode=ro&_pragma=busy_timeout(5000)"
+	// mode=ro opens the file read-only; query_only makes SQLite itself refuse
+	// any write on top of that.
+	dsn := fileURI(path) + "?mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
@@ -44,6 +47,14 @@ func OpenReadOnly(path string) (*Store, error) {
 		return nil, fmt.Errorf("%w (schema %d, expected %d)", ErrSchema, v, SchemaVersion)
 	}
 	return &Store{path: path, db: db, MaxBytes: DefaultMaxBytes, TenMinRetention: TenMinRetention}, nil
+}
+
+// fileURI turns a path into a SQLite "file:" URI. Characters that would
+// end the path early (?, #) or start an escape (%) are percent-encoded, so a
+// folder name can never add or override options such as mode=ro.
+func fileURI(path string) string {
+	r := strings.NewReplacer("%", "%25", "?", "%3f", "#", "%23")
+	return "file:" + r.Replace(path)
 }
 
 // LatestSample returns the newest raw sample, if any.

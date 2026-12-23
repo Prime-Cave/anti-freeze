@@ -46,8 +46,8 @@ The numbers below are made up:
 | `swapUsedBytes`, `diskFreeBytes` | Swap in use, and free disk (counting space macOS can purge). |
 | `pressure` | macOS memory pressure: `normal`, `warn`, `critical` or `unknown`. |
 | `causes` | `live` only: which rules made the state worse, e.g. `pressure-warn`, `disk-reserve`. |
-| `unavailable` | `live` only: readings macOS refused. A missing reading counts as no room. |
-| `jobsThatFit` | Only with `--job-gb`. When the state is `ok`, how many jobs of that size fit in spare memory, and never less than 1. When it is `tight` or `critical`, always 1. Swap is never counted, because work spilling into swap is what slows a Mac down. |
+| `unavailable` | `live` only: readings macOS refused. A missing reading counts as no room, and if memory or pressure is missing the state is at least `tight` (cause `readings-unavailable`). |
+| `jobsThatFit` | Only with `--job-gb` (0.25 to 1024). When the state is `ok`, how many jobs of that size fit in spare memory: never less than 1, and never more than the Mac's processor count. When it is `tight` or `critical`, always 1. Swap is never counted, because work spilling into swap is what slows a Mac down. |
 
 ### `app` and `live`
 
@@ -69,9 +69,14 @@ A script should treat any failure, or output it can't parse, as "run one job at 
 # Run up to N builds at once when there is room, one at a time when there isn't.
 AF=/Applications/Anti-Freeze.app/Contents/MacOS/Anti-Freeze
 jobs=1
+cpus=$(/usr/sbin/sysctl -n hw.ncpu 2>/dev/null || echo 1)
 if out=$("$AF" status --job-gb 4 2>/dev/null); then
   n=$(printf '%s' "$out" | /usr/bin/plutil -extract jobsThatFit raw -o - - 2>/dev/null)
-  [[ "$n" =~ ^[0-9]+$ ]] && jobs=$n
+  # Only accept a whole number from 1 to the processor count. (0 or a huge
+  # number would mean "unlimited" to make -j or xargs -P.)
+  if [[ "$n" =~ ^[0-9]+$ ]] && (( n >= 1 && n <= cpus )); then
+    jobs=$n
+  fi
 fi
 echo "Running $jobs build(s) at once"
 ```

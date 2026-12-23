@@ -82,3 +82,46 @@ func TestLatestSampleWhileAppWrites(t *testing.T) {
 		t.Fatalf("app write after read: %v", err)
 	}
 }
+
+// A folder name can't smuggle SQLite options into the read-only open, and
+// the read-only handle refuses writes.
+func TestOpenReadOnlyOddPathStaysReadOnly(t *testing.T) {
+	// Build the database in a plain folder, then rename the folder, so the
+	// test doesn't depend on how Open builds its own URI.
+	base := t.TempDir()
+	plain := filepath.Join(base, "plain")
+	w, err := Open(filepath.Join(plain, "anti-freeze.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.AddSample(Sample{Time: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	odd := filepath.Join(base, "odd?mode=rwc#%41")
+	if err := os.Rename(plain, odd); err != nil {
+		t.Fatal(err)
+	}
+
+	r, err := OpenReadOnly(filepath.Join(odd, "anti-freeze.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = r.Close() })
+	if _, ok, err := r.LatestSample(); err != nil || !ok {
+		t.Fatalf("read through odd path: ok=%v err=%v", ok, err)
+	}
+	if _, err := r.db.Exec(`INSERT INTO samples (ts) VALUES (1)`); err == nil {
+		t.Fatal("read-only handle accepted a write")
+	}
+	if _, err := r.db.Exec(`PRAGMA user_version = 99`); err == nil {
+		t.Fatal("read-only handle changed the schema version")
+	}
+	// Nothing was created next to the odd folder.
+	entries, _ := os.ReadDir(base)
+	if len(entries) != 1 {
+		t.Fatalf("files created beside the database folder: %v", entries)
+	}
+}

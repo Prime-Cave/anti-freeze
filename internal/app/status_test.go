@@ -30,6 +30,10 @@ func TestReportFromSampleFreshness(t *testing.T) {
 	if _, ok := ReportFromSample(x, now); ok {
 		t.Fatal("a sample older than FreshFor must not speak for the app")
 	}
+	x.Time = now.Add(time.Hour) // the clock was set back
+	if _, ok := ReportFromSample(x, now); ok {
+		t.Fatal("a sample from the future must not speak for the app")
+	}
 }
 
 func TestLiveReport(t *testing.T) {
@@ -61,8 +65,14 @@ func TestLiveReport(t *testing.T) {
 	}
 	// Missing inputs are reported, and count as no room.
 	snap = collector.Snapshot{Time: now, Unavailable: []string{"memory", "swap"}, Disk: collector.Disk{Available: 100 * gib}}
-	if r := LiveReport(snap, th, now); r.SpareRoomBytes != 0 || len(r.Unavailable) != 2 {
+	if r := LiveReport(snap, th, now); r.SpareRoomBytes != 0 || len(r.Unavailable) != 2 || r.State != analyzer.Tight {
 		t.Fatalf("unavailable inputs: %+v", r)
+	}
+	// Pressure alone missing is enough to stop an "ok".
+	snap = collector.Snapshot{Time: now, Unavailable: []string{"pressure"},
+		Memory: collector.Memory{Total: 16 * gib, Used: 4 * gib}, Disk: collector.Disk{Available: 100 * gib}}
+	if r := LiveReport(snap, th, now); r.State != analyzer.Tight || r.Causes[len(r.Causes)-1] != CauseUnavailable {
+		t.Fatalf("pressure unavailable: %+v", r)
 	}
 }
 
@@ -79,14 +89,16 @@ func TestFitJobs(t *testing.T) {
 	}
 	for _, c := range cases {
 		r := Report{State: c.state, SpareMemoryBytes: c.spare}
-		r.FitJobs(4 * gib)
+		r.FitJobs(4*gib, 8)
 		if r.JobsThatFit == nil || *r.JobsThatFit != c.want || r.JobSizeBytes != 4*gib {
 			t.Errorf("%v with %d GB spare: got %v, want %d", c.state, c.spare/gib, r.JobsThatFit, c.want)
 		}
 	}
-	r := Report{}
-	r.FitJobs(0)
-	if r.JobsThatFit != nil {
-		t.Error("no job size: jobsThatFit should be left out")
+	for _, size := range []uint64{0, 1, MinJobSize - 1, MaxJobSize + 1} {
+		r := Report{State: analyzer.OK, SpareMemoryBytes: 64 * gib}
+		r.FitJobs(size, 8)
+		if r.JobsThatFit != nil {
+			t.Errorf("job size %d bytes: jobsThatFit should be left out, got %d", size, *r.JobsThatFit)
+		}
 	}
 }

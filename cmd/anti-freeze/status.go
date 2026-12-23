@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"strconv"
 	"time"
 
@@ -33,7 +34,8 @@ func runStatus(args []string) int {
 				return statusUsage()
 			}
 			gb, err := strconv.ParseFloat(args[i+1], 64)
-			if err != nil || gb <= 0 || gb > 1024 {
+			// Written so NaN fails too (every comparison with NaN is false).
+			if err != nil || !(gb >= 0.25 && gb <= 1024) {
 				return statusUsage()
 			}
 			jobSize = uint64(gb * (1 << 30))
@@ -71,7 +73,7 @@ func runStatus(args []string) int {
 		th := app.ThresholdsFor(machine.Detect(c), app.StoredSensitivity(st), st)
 		rep = app.LiveReport(snap, th, now)
 	}
-	rep.FitJobs(jobSize)
+	rep.FitJobs(jobSize, runtime.NumCPU())
 
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
@@ -83,6 +85,6 @@ func runStatus(args []string) int {
 }
 
 func statusUsage() int {
-	fmt.Fprintln(os.Stderr, "usage: anti-freeze status [--job-gb N]")
+	fmt.Fprintln(os.Stderr, "usage: anti-freeze status [--job-gb N]   (N from 0.25 to 1024)")
 	return 1
 }
