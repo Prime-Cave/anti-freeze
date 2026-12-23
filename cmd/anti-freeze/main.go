@@ -2,6 +2,7 @@
 //
 //	anti-freeze             run the menu bar app
 //	anti-freeze sample      print one JSON snapshot (compare with Activity Monitor)
+//	anti-freeze status [--job-gb N]   print, as JSON, whether there is room for more work
 //	anti-freeze --selftest  start, report the status item to stdout, quit
 //	anti-freeze --version   print the version
 //	anti-freeze --login-item status|on|off   show or change start at login (bundle only)
@@ -45,6 +46,9 @@ func main() {
 	}
 	if len(os.Args) > 1 && os.Args[1] == "sample" {
 		os.Exit(runSample())
+	}
+	if len(os.Args) > 1 && os.Args[1] == "status" {
+		os.Exit(runStatus(os.Args[2:]))
 	}
 	if len(os.Args) > 2 && os.Args[1] == "--login-item" {
 		os.Exit(runLoginItem(os.Args[2]))

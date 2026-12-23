@@ -104,16 +104,7 @@ func (s *Service) Analyzer() *analyzer.Analyzer { return s.an }
 func (s *Service) OnSample(fn func(analyzer.Status)) { s.hooks = append(s.hooks, fn) }
 
 func (s *Service) thresholds() machine.Thresholds {
-	def := s.cfg.Profile.Defaults().Apply(machine.Sensitivity(s.settings.Sensitivity))
-	since := s.cfg.Store.HistoryStart()
-	if since.IsZero() {
-		return def
-	}
-	eps, err := s.cfg.Store.Episodes(time.Now().Add(-store.EpisodeRetention), time.Now())
-	if err != nil {
-		return def
-	}
-	return analyzer.Learn(def, eps, time.Since(since))
+	return ThresholdsFor(s.cfg.Profile, s.settings.Sensitivity, s.cfg.Store)
 }
 
 func (s *Service) onEpisode(e analyzer.Episode, started, ended bool) {

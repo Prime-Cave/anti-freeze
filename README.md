@@ -26,6 +26,7 @@ Macs with little memory and a small disk (8 GB / 256 GB is common) stutter when 
   * Free disk space: shows what Downloads, caches, the Trash and developer leftovers hold, and moves what you pick **to the Trash**. Anti-Freeze never deletes files.
   * System apps and Anti-Freeze itself are protected and can't be quit.
 * **Dashboard** with a timeline of past slowdowns and what caused them, per-app history, disk, processor and heat, history export and settings.
+* **Status for scripts:** `Anti-Freeze status` prints, as JSON, whether there is room for more work, so a build script can decide between running jobs in parallel or one at a time. See [docs/STATUS.md](docs/STATUS.md).
 * **Learns your Mac:** every threshold comes from the machine it runs on (memory, disk size, model), and after a week it adjusts to where this Mac actually struggled. It never becomes less cautious than the defaults.
 
 ## Install

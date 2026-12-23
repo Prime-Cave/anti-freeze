@@ -25,7 +25,8 @@ Checked by reading the v3.1.0 source, not assumed:
 ## Packages
 
 ```
-cmd/anti-freeze/        main: wires everything; `anti-freeze sample` prints one JSON snapshot
+cmd/anti-freeze/        main: wires everything; `anti-freeze sample` prints one JSON snapshot;
+                        `anti-freeze status` prints the verdict for scripts (docs/STATUS.md)
 internal/machine/    machine profile (detected on first run) and the thresholds derived from it
 internal/collector/  cgo samplers + Collector interface + Fake (replay) + synthetic scenarios
 internal/analyzer/   state, spare room, forecast, attribution, episodes, learning

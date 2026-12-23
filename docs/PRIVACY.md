@@ -29,7 +29,7 @@ One SQLite file: `~/Library/Application Support/Anti-Freeze/anti-freeze.db`. It 
 | Actions you took (app quit, items moved to Trash, amount freed) | 1 year |
 | Your machine profile (model, memory and disk size, macOS version) and settings | until deleted |
 
-The file is capped in size and older data is thinned first. It never contains file contents, window titles, web addresses or anything you type.
+The file is capped in size and older data is thinned first. `Anti-Freeze status` (see [STATUS.md](STATUS.md)) opens it read-only and prints only the current verdict, to whichever program ran it. It never contains file contents, window titles, web addresses or anything you type.
 
 ## Your controls
 
